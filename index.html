@@ -143,7 +143,6 @@
       input[type="range"] { width: 64px; }
       .readout { min-width: 58px; font-size: 10px; }
     }
-
     #musicBtn {
       position: fixed;
       top: max(14px, env(safe-area-inset-top));
@@ -163,6 +162,7 @@
       -webkit-backdrop-filter: blur(8px);
       touch-action: manipulation;
       pointer-events: auto;
+      transition: background 0.15s ease;
     }
     #musicBtn:hover {
       background: rgba(56, 189, 248, 0.4);
@@ -1065,66 +1065,24 @@
     requestAnimationFrame(loop);
   </script>
 
- <button id="musicBtn" type="button">Click Me!</button>
-  <div id="ytHiddenWrap"><div id="ytPlayer"></div></div>
+  <button id="musicBtn" type="button">Click Me!</button>
+  <audio id="bgMusic" src="./song.mp3" loop preload="auto"></audio>
 
   <script>
     const musicBtn = document.getElementById("musicBtn");
-    const ytHiddenWrap = document.getElementById("ytHiddenWrap");
-    let ytPlayer = null;
-    let playerReady = false;
+    const bgMusic = document.getElementById("bgMusic");
     let isPlaying = false;
-
-    // Load YouTube IFrame API asynchronously
-    const ytScript = document.createElement("script");
-    ytScript.src = "https://youtube.com";
-    document.head.appendChild(ytScript);
-
-    window.onYouTubeIframeAPIReady = function () {
-      ytPlayer = new YT.Player("ytPlayer", {
-        height: "200",
-        width: "200",
-        videoId: "BK0p3aXz9to",
-        playerVars: {
-          autoplay: 0,
-          playsinline: 1,
-          loop: 1,
-          playlist: "BK0p3aXz9to",
-          controls: 0,
-          origin: window.location.origin
-        },
-        events: {
-          onReady: () => {
-            playerReady = true;
-            if (isPlaying) {
-              ytPlayer.unMute();
-              ytPlayer.setVolume(100);
-              ytPlayer.playVideo();
-            }
-          }
-        }
-      });
-    };
 
     musicBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      isPlaying = !isPlaying;
-      musicBtn.textContent = isPlaying ? "Pause Music" : "Click Me!";
-
-      if (isPlaying) {
-        if (playerReady && ytPlayer && typeof ytPlayer.playVideo === "function") {
-          ytPlayer.unMute();
-          ytPlayer.setVolume(100);
-          ytPlayer.playVideo();
-        } else if (!ytPlayer) {
-          ytHiddenWrap.innerHTML = `<iframe width="200" height="200" src="https://youtube.com" allow="autoplay; encrypted-media" frameborder="0"></iframe>`;
-        }
+      if (!isPlaying) {
+        bgMusic.play();
+        musicBtn.textContent = "Pause Music";
+        isPlaying = true;
       } else {
-        if (playerReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") {
-          ytPlayer.pauseVideo();
-        } else {
-          ytHiddenWrap.innerHTML = "";
-        }
+        bgMusic.pause();
+        musicBtn.textContent = "Click Me!";
+        isPlaying = false;
       }
     });
   </script>
