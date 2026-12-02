@@ -143,6 +143,35 @@
       input[type="range"] { width: 64px; }
       .readout { min-width: 58px; font-size: 10px; }
     }
+
+    #musicBtn {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+    #musicBtn:hover {
+      background: rgba(56, 189, 248, 0.36);
+    }
+    #ytHidden {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      left: -9999px;
+    }
   </style>
 </head>
 <body>
@@ -1029,6 +1058,27 @@
 
     updateBloomUI();
     requestAnimationFrame(loop);
+  </script>
+
+  <button id="musicBtn">Click Me!</button>
+  <div id="ytHidden"></div>
+
+  <script>
+    const musicBtn = document.getElementById("musicBtn");
+    const ytHidden = document.getElementById("ytHidden");
+    let isPlaying = false;
+
+    musicBtn.addEventListener("click", () => {
+      if (!isPlaying) {
+        ytHidden.innerHTML = `<iframe width="1" height="1" src="https://youtube.com" allow="autoplay; encrypted-media" frameborder="0"></iframe>`;
+        musicBtn.textContent = "Pause Music";
+        isPlaying = true;
+      } else {
+        ytHidden.innerHTML = "";
+        musicBtn.textContent = "Click Me!";
+        isPlaying = false;
+      }
+    });
   </script>
 </body>
 </html>
