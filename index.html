@@ -114,6 +114,7 @@
     }
     input[type="range"] {
       -webkit-appearance: none;
+      appearance: none;
       width: 78px;
       height: 4px;
       background: #1e293b;
@@ -212,8 +213,8 @@
       <button id="btnPause">pause</button>
       <div class="slider-wrap">
         <span>bloom</span>
-        <input id="bloomSlider" type="range" min="0" max="100" value="100" />
-        <span class="readout" id="bloomReadout">1.00 · 100%</span>
+        <input id="bloomSlider" type="range" min="0" max="100" value="0" />
+        <span class="readout" id="bloomReadout">0.00 · 0%</span>
       </div>
     </div>
 
@@ -284,7 +285,7 @@
     };
 
     let currentType = "roses";
-    let bloom = 1.0;
+    let bloom = 0.0;
     let paused = false;
     let wrapOn = true;
     let gridMode = "ultra";
@@ -292,6 +293,8 @@
 
     let rotY = 0.22;
     let rotX = Math.PI / 8;
+    let targetRotY = rotY;
+    let targetRotX = rotX;
     let zoom = 1.5;
 
     const activePointers = new Map();
@@ -360,6 +363,19 @@
       pPri[i] = priority;
     }
 
+    function pushPtRGB(x, y, z, r, g, b, lum, priority) {
+      if (ptCount >= MAX_PTS) return;
+      const i = ptCount++;
+      pX[i] = x;
+      pY[i] = y;
+      pZ[i] = z;
+      pR[i] = r;
+      pG[i] = g;
+      pB[i] = b;
+      pLum[i] = lum;
+      pPri[i] = priority;
+    }
+
     const DOME_SLOTS = [
       { x:  0.00, y: 0.25, z:  0.03, tx:  0.08, tz:  0.00, s: 1.02, d: 0.00, spin: 0.2, kind: "lily" },
       { x: -0.25, y: 0.22, z:  0.19, tx:  0.24, tz:  0.26, s: 0.96, d: 0.02, spin: 1.1, kind: "rose" },
@@ -419,19 +435,17 @@
       BABYS_BREATH_CLUSTERS.push({ x: bx, y: by, z: bz, seed: i });
     }
 
-    function addBouquetWrapper(globalBloom, time) {
-      const wGrow = smoothstep(0.02, 0.42, globalBloom);
-      if (wGrow <= 0.01) return;
+    function addBouquetWrapper() {
       const waistY = -0.14;
-      const rimY = lerp(waistY + 0.06, 0.12, wGrow);
-      const botY = lerp(waistY - 0.06, -0.54, wGrow);
+      const rimY = 0.12;
+      const botY = -0.54;
       const shadowPaper = [38, 72, 118];
       const midPaper = [98, 152, 208];
       const highlightPaper = [188, 224, 252];
       const rimPaper = [226, 242, 255];
 
-      const vSteps = 92;
-      const aSteps = 240;
+      const vSteps = 120;
+      const aSteps = 360;
       for (let iv = 0; iv <= vSteps; iv++) {
         const t = iv / vSteps;
         const y = lerp(botY, rimY, t);
@@ -459,27 +473,25 @@
           let col = mixRGB(shadowPaper, midPaper, clamp(diff * 1.15 + 0.24, 0, 1));
           col = mixRGB(col, highlightPaper, clamp(Math.pow(diff, 2.0) * 0.76 + rim * 0.34, 0, 1));
           if (isRim) col = mixRGB(col, rimPaper, 0.65);
-          pushPt(px, y, pz, col, clamp(0.44 + diff * 0.5 + rim * 0.18, 0.32, 0.98), 1);
+          pushPt(px, y, pz, col, clamp(0.62 + diff * 0.48 + rim * 0.18, 0.48, 1.0), 6);
         }
       }
 
-      if (wGrow > 0.22) {
-        const tissueShadow = [182, 206, 228];
-        const tissueLight = [245, 250, 255];
-        for (let ia = 0; ia < 180; ia++) {
-          const ang = (ia / 180) * Math.PI * 2;
-          const ruffleR = 0.85 + Math.sin(ang * 12.0 + time * 0.5) * 0.012;
-          const ruffleY = rimY + 0.015 + Math.cos(ang * 12.0) * 0.008;
-          for (let k = 0; k < 14; k++) {
-            const kt = k / 13;
-            const r = lerp(0.18, ruffleR, kt);
-            const y = lerp(waistY + 0.03, ruffleY, kt);
-            const px = Math.sin(ang) * r;
-            const pz = Math.cos(ang) * r;
-            const shade = 0.70 + 0.28 * Math.sin(ang * 12.0) * kt;
-            const col = mixRGB(tissueShadow, tissueLight, clamp(shade, 0, 1));
-            pushPt(px, y, pz, col, clamp(shade, 0.52, 0.98), 2);
-          }
+      const tissueShadow = [182, 206, 228];
+      const tissueLight = [245, 250, 255];
+      for (let ia = 0; ia < 216; ia++) {
+        const ang = (ia / 216) * Math.PI * 2;
+        const ruffleR = 0.85 + Math.sin(ang * 12.0) * 0.008;
+        const ruffleY = rimY + 0.015 + Math.cos(ang * 12.0) * 0.008;
+        for (let k = 0; k < 18; k++) {
+          const kt = k / 17;
+          const r = lerp(0.18, ruffleR, kt);
+          const y = lerp(waistY + 0.03, ruffleY, kt);
+          const px = Math.sin(ang) * r;
+          const pz = Math.cos(ang) * r;
+          const shade = 0.70 + 0.28 * Math.sin(ang * 12.0) * kt;
+          const col = mixRGB(tissueShadow, tissueLight, clamp(shade, 0, 1));
+          pushPt(px, y, pz, col, clamp(shade + 0.18, 0.68, 1.0), 7);
         }
       }
 
@@ -490,57 +502,88 @@
         const ang = (ia / 96) * Math.PI * 2;
         const r = 0.168;
         for (let band = -2; band <= 2; band++) {
-          pushPt(Math.sin(ang) * r, waistY + band * 0.008, Math.cos(ang) * r, ribbonColor, 0.88, 4);
+          pushPt(Math.sin(ang) * r, waistY + band * 0.008, Math.cos(ang) * r, ribbonColor, 0.96, 8);
         }
       }
       for (const side of [-1, 1]) {
         for (let t = 0; t <= 26; t++) {
           const u = t / 26;
           const loopAng = u * Math.PI;
-          pushPt(side * Math.sin(loopAng) * 0.14, waistY + Math.sin(loopAng * 2) * 0.032, 0.172 + Math.sin(loopAng) * 0.055, ribbonBright, 0.94, 4);
-          pushPt(side * (0.035 + u * 0.095 + Math.sin(u * 4) * 0.015), waistY - u * 0.26, 0.18 + u * 0.05, mixRGB(ribbonDark, ribbonBright, 1 - u * 0.4), 0.85, 4);
+          pushPt(side * Math.sin(loopAng) * 0.14, waistY + Math.sin(loopAng * 2) * 0.032, 0.172 + Math.sin(loopAng) * 0.055, ribbonBright, 1.0, 8);
+          pushPt(side * (0.035 + u * 0.095 + Math.sin(u * 4) * 0.015), waistY - u * 0.26, 0.18 + u * 0.05, mixRGB(ribbonDark, ribbonBright, 1 - u * 0.4), 0.96, 8);
         }
       }
     }
+
+    addBouquetWrapper();
+    const WRAPPER_POINT_COUNT = ptCount;
+    const WRAPPER_X = pX.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_Y = pY.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_Z = pZ.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_R = pR.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_G = pG.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_B = pB.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_LUM = pLum.slice(0, WRAPPER_POINT_COUNT);
+    const WRAPPER_PRI = pPri.slice(0, WRAPPER_POINT_COUNT);
+    ptCount = 0;
 
     function addOneBlueRose(slot, globalBloom, time) {
       const deepCyan = [6, 78, 132];
       const vividCyan = [28, 178, 238];
       const iceTip = [196, 242, 255];
       const b = smoothstep(slot.d, Math.min(1.0, slot.d + 0.65), globalBloom);
-      if (b <= 0.02) return;
       const sway = Math.sin(time * 1.4 + slot.spin) * 0.018;
+      const rx = slot.tx + sway;
+      const cosRx = Math.cos(rx), sinRx = Math.sin(rx);
+      const cosRz = Math.cos(slot.tz), sinRz = Math.sin(slot.tz);
+      const petalUSteps = gridMode === "ultra" ? 10 : 8;
+      const petalVSteps = gridMode === "ultra" ? 9 : 7;
       for (let p = 0; p < 20; p++) {
         const frac = p / 19;
         const goldenAng = slot.spin + p * 2.39996;
-        const openOut = lerp(0.14, 0.95, frac) * lerp(0.35, 1.0, b);
+        const openOut = lerp(0.14, 0.95, frac) * lerp(0.22, 1.0, b);
         const pRadius = lerp(0.045, 0.20, frac) * slot.s * lerp(0.45, 1.0, b);
-        const pHeight = lerp(0.13, 0.16, 1 - frac * 0.3) * slot.s;
-        for (let iu = 0; iu <= 13; iu++) {
-          const u = iu / 13;
+        const pHeight = lerp(0.13, 0.16, 1 - frac * 0.3) * slot.s * lerp(0.78, 1.0, b);
+        for (let iu = 0; iu <= petalUSteps; iu++) {
+          const u = iu / petalUSteps;
           const wAngle = lerp(0.46, 0.92, frac) * Math.sin(Math.pow(u, 0.7) * Math.PI * 0.88);
-          const lipCurl = frac > 0.45 ? Math.pow(Math.max(0, u - 0.65), 2) * 0.24 : 0;
-          for (let iv = -13; iv <= 13; iv++) {
-            const v = iv / 13;
+          const lipCurl = frac > 0.45 ? Math.pow(Math.max(0, u - 0.65), 2) * 0.24 * b : 0;
+          for (let iv = -petalVSteps; iv <= petalVSteps; iv++) {
+            const v = iv / petalVSteps;
             const theta = goldenAng + v * wAngle;
+            const sinTheta = Math.sin(theta), cosTheta = Math.cos(theta);
             const r = pRadius * (0.35 + 0.65 * Math.sin(u * Math.PI * 0.62)) + lipCurl;
-            const y = u * pHeight - lipCurl * 0.32;
-            let local = { x: Math.sin(theta) * r * openOut, y, z: Math.cos(theta) * r * openOut };
-            local = rotatePt(local, slot.tx + sway, 0, slot.tz);
-            local.x += slot.x; local.y += slot.y; local.z += slot.z;
-            const n = normalize([Math.sin(theta), 0.45 - lipCurl, Math.cos(theta)]);
-            const diff = Math.max(0, dot(n, LIGHT_KEY));
+            const localX = sinTheta * r * openOut;
+            const localY = u * pHeight - lipCurl * 0.32;
+            const localZ = cosTheta * r * openOut;
+            const rotatedX = localX * cosRz - localY * sinRz;
+            const rotatedY = localX * sinRz + localY * cosRz;
+            const rotatedZ = localZ;
+            const x = slot.x + rotatedX;
+            const y = slot.y + rotatedY * cosRx - rotatedZ * sinRx;
+            const z = slot.z + rotatedY * sinRx + rotatedZ * cosRx;
+            const normalY = 0.45 - lipCurl;
+            const normalLength = Math.hypot(sinTheta, normalY, cosTheta);
+            const diff = Math.max(0, (sinTheta * LIGHT_KEY[0] + normalY * LIGHT_KEY[1] + cosTheta * LIGHT_KEY[2]) / normalLength);
             const ao = lerp(0.32, 1.0, frac) * lerp(0.48, 1.0, u);
-            let col = mixRGB(deepCyan, vividCyan, clamp(ao * 0.9 + diff * 0.35, 0, 1));
-            if (u > 0.76) col = mixRGB(col, iceTip, ((u - 0.76) / 0.24) * (0.45 + 0.55 * frac));
-            pushPt(local.x, local.y, local.z, col, clamp(0.36 + ao * 0.44 + diff * 0.3, 0.28, 1.0), 3);
+            const colorMix = clamp(ao * 0.9 + diff * 0.35, 0, 1);
+            let red = Math.round(lerp(deepCyan[0], vividCyan[0], colorMix));
+            let green = Math.round(lerp(deepCyan[1], vividCyan[1], colorMix));
+            let blue = Math.round(lerp(deepCyan[2], vividCyan[2], colorMix));
+            if (u > 0.76) {
+              const tipMix = ((u - 0.76) / 0.24) * (0.45 + 0.55 * frac);
+              red = Math.round(lerp(red, iceTip[0], tipMix));
+              green = Math.round(lerp(green, iceTip[1], tipMix));
+              blue = Math.round(lerp(blue, iceTip[2], tipMix));
+            }
+            pushPtRGB(x, y, z, red, green, blue, clamp(0.36 + ao * 0.44 + diff * 0.3, 0.28, 1.0), 3);
           }
         }
       }
     }
 
     function addBabysBreath(globalBloom, time) {
-      if (globalBloom <= 0.2) return;
+      const bScale = lerp(0.35, 1.0, smoothstep(0.0, 0.75, globalBloom));
       const yellowCenter = [245, 224, 110];
       const whitePetal = [244, 249, 255];
       const stemTint = [138, 188, 152];
@@ -549,8 +592,8 @@
         pushPt(cl.x, cl.y - 0.025 + flutter, cl.z, stemTint, 0.75, 3.8);
         for (let f = 0; f < 6; f++) {
           const fa = f * 1.047 + cl.seed * 0.7;
-          const rOff = f === 0 ? 0 : 0.022;
-          pushPt(cl.x + Math.cos(fa) * rOff, cl.y + (f % 2) * 0.014 + flutter, cl.z + Math.sin(fa) * rOff, f === 0 ? yellowCenter : whitePetal, 0.98, 4.1);
+          const rOff = (f === 0 ? 0 : 0.022) * bScale;
+          pushPt(cl.x + Math.cos(fa) * rOff, cl.y + (f % 2) * 0.014 * bScale + flutter, cl.z + Math.sin(fa) * rOff, f === 0 ? yellowCenter : whitePetal, 0.98, 4.1);
         }
       }
     }
@@ -563,15 +606,14 @@
       const freckleCol = [48, 22, 66];
       const antherCol = [88, 24, 38];
       const b = smoothstep(slot.d, Math.min(1.0, slot.d + 0.68), globalBloom);
-      if (b <= 0.02) return;
-      const openAngle = lerp(0.22, 1.22, b);
-      const curlBack = lerp(0.04, 0.58, Math.pow(b, 1.25));
+      const openAngle = lerp(0.14, 1.22, b);
+      const curlBack = lerp(0.0, 0.58, Math.pow(b, 1.25));
       const sway = Math.sin(time * 1.5 + slot.spin) * 0.02;
       for (let pIdx = 0; pIdx < 6; pIdx++) {
         const isInner = pIdx % 2 === 0;
         const az = slot.spin + (pIdx * Math.PI) / 3;
-        const pLen = (isInner ? 0.36 : 0.33) * slot.s * lerp(0.45, 1.0, b);
-        const pMaxW = (isInner ? 0.155 : 0.135) * slot.s * lerp(0.4, 1.0, b);
+        const pLen = (isInner ? 0.36 : 0.33) * slot.s * lerp(0.65, 1.0, b);
+        const pMaxW = (isInner ? 0.155 : 0.135) * slot.s * lerp(0.45, 1.0, b);
         for (let iu = 0; iu <= 22; iu++) {
           const u = iu / 22;
           const widthProf = Math.sin(Math.pow(u, 0.76) * Math.PI) * (1 - 0.16 * u);
@@ -610,8 +652,8 @@
           }
         }
       }
-      if (b > 0.28) {
-        const sGrow = smoothstep(0.28, 0.9, b);
+      if (b > 0.25) {
+        const sGrow = smoothstep(0.25, 0.9, b);
         for (let s = 0; s < 6; s++) {
           const ang = slot.spin + (s * Math.PI) / 3 + 0.3;
           const sLen = 0.26 * slot.s * sGrow;
@@ -627,8 +669,7 @@
       }
     }
 
-    function addLilyBuds(globalBloom) {
-      if (globalBloom <= 0.25) return;
+    function addLilyBuds() {
       const budBase = [126, 178, 86];
       const budTip = [194, 224, 146];
       for (let bIdx = 0; bIdx < 5; bIdx++) {
@@ -655,17 +696,16 @@
       const blueMid = [66, 134, 246];
       const blueRim = [188, 224, 255];
       const b = smoothstep(slot.d, Math.min(1.0, slot.d + 0.62), globalBloom);
-      if (b <= 0.02) return;
       const isVioletTint = idx % 3 === 1;
       const sway = Math.sin(time * 1.5 + slot.spin) * 0.018;
-      const cupOpen = lerp(0.68, 1.05, b);
+      const cupOpen = lerp(0.42, 1.05, b);
       const baseDark = isVioletTint ? violetDark : blueDark;
       const baseMid = isVioletTint ? violetMid : blueMid;
       const rimIce = isVioletTint ? violetRim : blueRim;
       for (let pIdx = 0; pIdx < 6; pIdx++) {
         const isOuter = pIdx < 3;
         const az = slot.spin + (pIdx % 3) * ((Math.PI * 2) / 3) + (isOuter ? 0 : Math.PI / 3);
-        const pHeight = (isOuter ? 0.25 : 0.27) * slot.s * lerp(0.5, 1.0, b);
+        const pHeight = (isOuter ? 0.25 : 0.27) * slot.s * lerp(0.75, 1.0, b);
         const pRadius = (isOuter ? 0.105 : 0.09) * slot.s * cupOpen;
         for (let iu = 0; iu <= 20; iu++) {
           const u = iu / 20;
@@ -692,11 +732,21 @@
 
     function buildScenePoints(timeSec) {
       ptCount = 0;
+      if (wrapOn) {
+        pX.set(WRAPPER_X, 0);
+        pY.set(WRAPPER_Y, 0);
+        pZ.set(WRAPPER_Z, 0);
+        pR.set(WRAPPER_R, 0);
+        pG.set(WRAPPER_G, 0);
+        pB.set(WRAPPER_B, 0);
+        pLum.set(WRAPPER_LUM, 0);
+        pPri.set(WRAPPER_PRI, 0);
+        ptCount = WRAPPER_POINT_COUNT;
+      }
       const stemColor = [68, 128, 86];
       const activeSlots = currentType === "lilies" ? LILY_SLOTS : DOME_SLOTS;
-      const stemGrow = smoothstep(0.0, 0.32, bloom);
       for (const slot of activeSlots) {
-        for (let i = 0; i <= 20 * stemGrow; i++) {
+        for (let i = 0; i <= 20; i++) {
           const t = i / 20;
           const sx = lerp(slot.x * 0.12, slot.x, t);
           const sy = lerp(-0.24, slot.y, t);
@@ -704,13 +754,12 @@
           for (let ox = -1; ox <= 1; ox++) pushPt(sx + ox * 0.008, sy, sz, stemColor, 0.52, 1.5);
         }
       }
-      if (wrapOn) addBouquetWrapper(bloom, timeSec);
       if (currentType === "roses") {
         for (const slot of DOME_SLOTS) addOneBlueRose(slot, bloom, timeSec);
         addBabysBreath(bloom, timeSec);
       } else if (currentType === "lilies") {
         for (const slot of LILY_SLOTS) addOneBlueLily(slot, bloom, timeSec);
-        addLilyBuds(bloom);
+        addLilyBuds();
       } else if (currentType === "tulips") {
         for (let i = 0; i < DOME_SLOTS.length; i++) addOneBlueTulip(DOME_SLOTS[i], i, bloom, timeSec);
       } else {
@@ -721,13 +770,15 @@
           else addOneBlueTulip(slot, i, bloom, timeSec);
         }
         addBabysBreath(bloom, timeSec);
-        addLilyBuds(bloom);
+        addLilyBuds();
       }
     }
 
     let zBuf = new Float32Array(0);
     let idxBuf = new Int32Array(0);
     let lumBuf = new Float32Array(0);
+    let drawIndices = new Int32Array(0);
+    let drawCount = 0;
 
     function render(timeSec) {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -750,14 +801,22 @@
       const cols = Math.floor(W / cellW);
       const rows = Math.floor(H / cellH);
       const size = cols * rows;
-      if (zBuf.length < size) {
+      if (zBuf.length < size || drawIndices.length < size) {
         zBuf = new Float32Array(size);
         idxBuf = new Int32Array(size);
         lumBuf = new Float32Array(size);
+        drawIndices = new Int32Array(size);
+        zBuf.fill(-Infinity);
+        idxBuf.fill(-1);
+        drawCount = 0;
+      } else {
+        for (let i = 0; i < drawCount; i++) {
+          const idx = drawIndices[i];
+          zBuf[idx] = -Infinity;
+          idxBuf[idx] = -1;
+        }
+        drawCount = 0;
       }
-      zBuf.fill(-1e9, 0, size);
-      idxBuf.fill(-1, 0, size);
-      if (activePointers.size === 0 && !paused) rotY += 0.004;
       buildScenePoints(timeSec);
 
       const minDim = isMobile ? Math.min(W * 1.15, H * 0.78) : Math.min(W, H);
@@ -785,8 +844,9 @@
         const row = ((halfH - y2 * persp) * invCellH) | 0;
         if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
         const idx = row * cols + col;
-        const zScore = z2 + pPri[i] * 0.012;
+        const zScore = z2 + pPri[i] * 0.0015;
         if (zScore > zBuf[idx]) {
+          if (idxBuf[idx] === -1) drawIndices[drawCount++] = idx;
           zBuf[idx] = zScore;
           idxBuf[idx] = i;
           const depthAtten = clamp((z2 + 1.5) / 2.6, 0.45, 1.15);
@@ -796,28 +856,27 @@
 
       ctx.font = `700 ${Math.floor(cellH * 0.96)}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
       ctx.textBaseline = "top";
-      for (let r = 0; r < rows; r++) {
-        const rowOff = r * cols;
+      drawIndices.subarray(0, drawCount).sort();
+      for (let i = 0; i < drawCount; i++) {
+        const idx = drawIndices[i];
+        const r = (idx / cols) | 0;
+        const c = idx - r * cols;
         const y = r * cellH;
-        for (let c = 0; c < cols; c++) {
-          const idx = rowOff + c;
-          const pi = idxBuf[idx];
-          if (pi < 0) continue;
-          const lum = lumBuf[idx];
-          const boost = 0.85 + 0.32 * lum;
-          const cr = Math.min(255, (pR[pi] * boost) | 0);
-          const cg = Math.min(255, (pG[pi] * boost) | 0);
-          const cb = Math.min(255, (pB[pi] * boost) | 0);
-          ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
-          if (renderMode === "ascii") {
-            const rampIdx = Math.min(RAMP_LEN - 1, (lum * RAMP_LEN) | 0);
-            ctx.fillText(ASCII_RAMP[rampIdx], c * cellW, y);
-          } else {
-            const rad = Math.max(1.0, lum * (cellW * 0.5));
-            ctx.beginPath();
-            ctx.arc(c * cellW + cellW * 0.5, y + cellH * 0.5, rad, 0, Math.PI * 2);
-            ctx.fill();
-          }
+        const pi = idxBuf[idx];
+        const lum = lumBuf[idx];
+        const boost = 0.85 + 0.32 * lum;
+        const cr = Math.min(255, (pR[pi] * boost) | 0);
+        const cg = Math.min(255, (pG[pi] * boost) | 0);
+        const cb = Math.min(255, (pB[pi] * boost) | 0);
+        ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+        if (renderMode === "ascii") {
+          const rampIdx = Math.min(RAMP_LEN - 1, (lum * RAMP_LEN) | 0);
+          ctx.fillText(ASCII_RAMP[rampIdx], c * cellW, y);
+        } else {
+          const rad = Math.max(1.0, lum * (cellW * 0.5));
+          ctx.beginPath();
+          ctx.arc(c * cellW + cellW * 0.5, y + cellH * 0.5, rad, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     }
@@ -828,28 +887,43 @@
       bloomReadout.textContent = `${bloom.toFixed(2)} · ${pct}%`;
     }
 
+    function triggerBloom() {
+      bloom = 0.0;
+      paused = false;
+      btnPause.textContent = "pause";
+      updateBloomUI();
+    }
+
     function selectType(type) {
       currentType = type;
       bouquetLabel.textContent = `bouquet: ${TYPE_NAMES[type]}`;
       typeBtns.forEach(btn => btn.classList.toggle("active", btn.dataset.type === type));
+      triggerBloom();
     }
 
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      if (activePointers.size === 0 && !paused) targetRotY += dt * 0.24;
+      const angleBlend = 1 - Math.exp(-dt * 18);
+      rotY += (targetRotY - rotY) * angleBlend;
+      rotX += (targetRotX - rotX) * angleBlend;
       if (!paused && bloom < 1.0) {
-        bloom = Math.min(1.0, bloom + dt * 0.14);
+        bloom = Math.min(1.0, bloom + dt * 0.32);
         updateBloomUI();
       }
       render(now / 1000);
       requestAnimationFrame(loop);
     }
 
-    btnReplay.addEventListener("click", () => { bloom = 0; updateBloomUI(); paused = false; btnPause.textContent = "pause"; });
+    btnReplay.addEventListener("click", triggerBloom);
     btnPause.addEventListener("click", () => { paused = !paused; btnPause.textContent = paused ? "play" : "pause"; });
     bloomSlider.addEventListener("input", (e) => { bloom = Number(e.target.value) / 100; updateBloomUI(); });
-    btnNext.addEventListener("click", () => { const nextIdx = (TYPES.indexOf(currentType) + 1) % TYPES.length; selectType(TYPES[nextIdx]); });
+    btnNext.addEventListener("click", () => {
+      const nextIdx = (TYPES.indexOf(currentType) + 1) % TYPES.length;
+      selectType(TYPES[nextIdx]);
+    });
     typeBtns.forEach(btn => btn.addEventListener("click", () => selectType(btn.dataset.type)));
     btnWrap.addEventListener("click", () => { wrapOn = !wrapOn; btnWrap.textContent = wrapOn ? "wrap: on" : "wrap: off"; });
     btnGrid.addEventListener("click", () => { gridMode = gridMode === "ultra" ? "fine" : "ultra"; btnGrid.textContent = `grid: ${gridMode}`; });
@@ -869,8 +943,8 @@
       if (!activePointers.has(e.pointerId)) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size === 1) {
-        rotY += (e.clientX - lastX) * 0.008;
-        rotX = clamp(rotX + (e.clientY - lastY) * 0.008, -1.1, 1.25);
+        targetRotY += (e.clientX - lastX) * 0.008;
+        targetRotX = clamp(targetRotX + (e.clientY - lastY) * 0.008, -1.1, 1.25);
         lastX = e.clientX; lastY = e.clientY;
       } else if (activePointers.size === 2) {
         const pts = Array.from(activePointers.values());
@@ -895,7 +969,7 @@
       zoom = clamp(zoom - e.deltaY * 0.001, 0.55, 2.2);
     }, { passive: false });
 
-    updateBloomUI();
+    triggerBloom();
     requestAnimationFrame(loop);
   </script>
 </body>
