@@ -142,7 +142,18 @@
       .hud-sep { display: none; }
       input[type="range"] { width: 64px; }
       .readout { min-width: 58px; font-size: 10px; }
+
+      #musicBtn {
+        top: calc(max(14px, env(safe-area-inset-top)) + 58px);
+        min-height: 44px;
+        padding: 10px 18px;
+        font-size: 13px;
+        background: #0284c7;
+        border: 2px solid #7dd3fc;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 189, 248, 0.55);
+      }
     }
+
     #musicBtn {
       position: fixed;
       top: max(14px, env(safe-area-inset-top));
@@ -162,10 +173,14 @@
       -webkit-backdrop-filter: blur(8px);
       touch-action: manipulation;
       pointer-events: auto;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
     }
     #musicBtn:hover {
       background: rgba(56, 189, 248, 0.4);
+    }
+    #musicBtn.playing {
+      background: #0369a1;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.7);
     }
     #ytHiddenWrap {
       position: fixed;
@@ -220,7 +235,7 @@
     </div>
   </div>
 
-  <button id="musicBtn" type="button">Click Me</button>
+  <button id="musicBtn" type="button">♫ Play music</button>
   <div id="ytHiddenWrap"></div>
 
   <script>
@@ -246,11 +261,13 @@
       event.stopPropagation();
       if (!musicPlaying) {
         ytHiddenWrap.innerHTML = '<iframe width="560" height="315" src="https://www.youtube.com/embed/BK0p3aXz9to?si=LfBFZxYdV7nQ&autoplay=1&mute=0" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
-        musicBtn.textContent = "Pause Music";
+        musicBtn.textContent = "♫ Pause music";
+        musicBtn.classList.add("playing");
         musicPlaying = true;
       } else {
         ytHiddenWrap.innerHTML = "";
-        musicBtn.textContent = "Click Me";
+        musicBtn.textContent = "♫ Play music";
+        musicBtn.classList.remove("playing");
         musicPlaying = false;
       }
     });
