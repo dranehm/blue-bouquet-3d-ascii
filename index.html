@@ -1066,21 +1066,31 @@
   </script>
 
   <button id="musicBtn" type="button">Click Me!</button>
-  <audio id="bgMusic" src="./song.mp3" loop preload="auto"></audio>
+  <div id="ytHiddenWrap"></div>
 
   <script>
     const musicBtn = document.getElementById("musicBtn");
-    const bgMusic = document.getElementById("bgMusic");
+    const ytHiddenWrap = document.getElementById("ytHiddenWrap");
     let isPlaying = false;
 
     musicBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!isPlaying) {
-        bgMusic.play();
+        ytHiddenWrap.innerHTML = `
+          <iframe
+            width="200"
+            height="200"
+            src="https://youtube.com"
+            title="YouTube video player"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>`;
         musicBtn.textContent = "Pause Music";
         isPlaying = true;
       } else {
-        bgMusic.pause();
+        ytHiddenWrap.innerHTML = "";
         musicBtn.textContent = "Click Me!";
         isPlaying = false;
       }
