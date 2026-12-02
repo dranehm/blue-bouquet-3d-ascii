@@ -236,7 +236,7 @@
     </div>
   </div>
 
-  <button id="musicBtn" type="button">♫ Play music</button>
+  <button id="musicBtn" type="button">Click Me!</button>
   <div id="ytHiddenWrap"></div>
 
   <script>
@@ -262,12 +262,12 @@
       event.stopPropagation();
       if (!musicPlaying) {
         ytHiddenWrap.innerHTML = '<iframe width="560" height="315" src="https://www.youtube.com/embed/BK0p3aXz9to?si=LfBFZxYdV7nQ&autoplay=1&mute=0" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
-        musicBtn.textContent = "♫ Pause music";
+        musicBtn.textContent = "Pause music";
         musicBtn.classList.add("playing");
         musicPlaying = true;
       } else {
         ytHiddenWrap.innerHTML = "";
-        musicBtn.textContent = "♫ Play music";
+        musicBtn.textContent = "Click Me!";
         musicBtn.classList.remove("playing");
         musicPlaying = false;
       }
