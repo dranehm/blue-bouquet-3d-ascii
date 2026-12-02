@@ -158,19 +158,22 @@
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      z-index: 30;
+      z-index: 50;
       backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      touch-action: manipulation;
+      pointer-events: auto;
     }
     #musicBtn:hover {
       background: rgba(56, 189, 248, 0.4);
     }
     #ytHiddenWrap {
       position: fixed;
-      top: 0;
-      left: 0;
+      bottom: 0;
+      right: 0;
       width: 200px;
       height: 200px;
-      opacity: 0.001;
+      opacity: 0.01;
       pointer-events: none;
       z-index: -1;
     }
@@ -1062,49 +1065,69 @@
     requestAnimationFrame(loop);
   </script>
 
- <button id="musicBtn">Click Me!</button>
+ <button id="musicBtn" type="button">Click Me!</button>
   <div id="ytHiddenWrap"><div id="ytPlayer"></div></div>
 
-  <script src="https://youtube.com"></script>
   <script>
     const musicBtn = document.getElementById("musicBtn");
+    const ytHiddenWrap = document.getElementById("ytHiddenWrap");
     let ytPlayer = null;
     let playerReady = false;
     let isPlaying = false;
 
-    function onYouTubeIframeAPIReady() {
+    // Load YouTube IFrame API asynchronously
+    const ytScript = document.createElement("script");
+    ytScript.src = "https://youtube.com";
+    document.head.appendChild(ytScript);
+
+    window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player("ytPlayer", {
         height: "200",
         width: "200",
         videoId: "BK0p3aXz9to",
         playerVars: {
+          autoplay: 0,
           playsinline: 1,
           loop: 1,
           playlist: "BK0p3aXz9to",
-          controls: 0
+          controls: 0,
+          origin: window.location.origin
         },
         events: {
           onReady: () => {
             playerReady = true;
+            if (isPlaying) {
+              ytPlayer.unMute();
+              ytPlayer.setVolume(100);
+              ytPlayer.playVideo();
+            }
           }
         }
       });
-    }
+    };
 
-    musicBtn.addEventListener("click", () => {
-      if (!playerReady || !ytPlayer) return;
-      if (!isPlaying) {
-        ytPlayer.unMute();
-        ytPlayer.setVolume(100);
-        ytPlayer.playVideo();
-        musicBtn.textContent = "Pause Music";
-        isPlaying = true;
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isPlaying = !isPlaying;
+      musicBtn.textContent = isPlaying ? "Pause Music" : "Click Me!";
+
+      if (isPlaying) {
+        if (playerReady && ytPlayer && typeof ytPlayer.playVideo === "function") {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(100);
+          ytPlayer.playVideo();
+        } else if (!ytPlayer) {
+          ytHiddenWrap.innerHTML = `<iframe width="200" height="200" src="https://youtube.com" allow="autoplay; encrypted-media" frameborder="0"></iframe>`;
+        }
       } else {
-        ytPlayer.pauseVideo();
-        musicBtn.textContent = "Click Me!";
-        isPlaying = false;
+        if (playerReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") {
+          ytPlayer.pauseVideo();
+        } else {
+          ytHiddenWrap.innerHTML = "";
+        }
       }
     });
   </script>
+
 </body>
 </html>
