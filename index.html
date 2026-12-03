@@ -821,7 +821,7 @@
       ctx.fillRect(0, 0, W, H);
 
       const isMobile = W < 640;
-      const baseScale = isMobile ? 0.88 : 1.0;
+      const baseScale = isMobile ? (gridMode === "ultra" ? 0.72 : 0.88) : 1.0;
       const cellW = (gridMode === "ultra" ? 3.5 : 5.2) * baseScale;
       const cellH = (gridMode === "ultra" ? 5.8 : 8.6) * baseScale;
       const cols = Math.floor(W / cellW);
